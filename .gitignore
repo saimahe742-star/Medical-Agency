@@ -1,0 +1,17 @@
+# dependencies and build output
+node_modules/
+client/dist/
+
+# local environment files
+.env
+server/.env
+client/.env
+server/.env.example
+
+# not published
+skill/
+*.pdf
+
+# logs
+*.log
+npm-debug.log*
