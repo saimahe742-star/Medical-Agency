@@ -8,6 +8,9 @@ server/.env
 client/.env
 server/.env.example
 
+# local demo database (server/.env DEMO_DB_PATH)
+server/.demo-data/
+
 # not published
 skill/
 *.pdf
