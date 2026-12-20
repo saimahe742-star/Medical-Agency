@@ -116,9 +116,8 @@ npm start                 # or: npm run dev  (node --watch)
 - Run `npm test` to execute the automated checks for GST totals, stock deduction/restore, simultaneous status updates, password rules and login/registration rate limits.
 
 **Without `MONGODB_URI` (opt-in local demo only):**
-- Set `ALLOW_DEMO=true` in `server/.env` to start a local demo MongoDB seeded with demo data on first start. It is ignored when `NODE_ENV=production`.
-- Add `DEMO_DB_PATH=.demo-data` to keep that database on disk (`server/.demo-data/`, git-ignored) so registered clients, orders and stock changes **survive backend restarts**. Leave it out to fall back to a throw-away database that is wiped on every stop (this is what `npm test` expects).
-- Set `SEED_DEMO=false` together with `ADMIN_EMAIL` / `ADMIN_PASSWORD` to start the demo database empty with just one admin.
+- Set `ALLOW_DEMO=true` in `server/.env` to start a throw-away in-memory MongoDB seeded with demo data on every start (resets on restart). It is ignored when `NODE_ENV=production`.
+- Set `SEED_DEMO=false` together with `ADMIN_EMAIL` / `ADMIN_PASSWORD` to start the in-memory database empty with just one admin.
 
 Environment variables (`server/.env`):
 
@@ -126,8 +125,7 @@ Environment variables (`server/.env`):
 | --- | --- | --- |
 | `PORT` | `5000` | API port. |
 | `MONGODB_URI` | *(empty)* | MongoDB connection string, e.g. `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/sakthimurugan_wholesale`. **Set ⇒ real database, no demo data.** **Empty ⇒ server refuses to start** unless `ALLOW_DEMO=true`. |
-| `ALLOW_DEMO` | *(empty)* | Set to `true` to allow the local demo database when `MONGODB_URI` is empty. Ignored when `NODE_ENV=production`. |
-| `DEMO_DB_PATH` | *(empty)* | Folder the demo database is stored in (e.g. `.demo-data`), relative to `server/`. **Set ⇒ data persists across restarts. Empty ⇒ temporary database wiped on every stop.** |
+| `ALLOW_DEMO` | *(empty)* | Set to `true` to allow the temporary in-memory demo database when `MONGODB_URI` is empty. Ignored when `NODE_ENV=production`. |
 | `ADMIN_NAME` | `Administrator` | Name of the initial admin account created when no admin exists. |
 | `ADMIN_EMAIL` | *(empty)* | Email for the initial admin account (required to auto-create it). |
 | `ADMIN_PASSWORD` | *(empty)* | Password for the initial admin account (minimum 8 characters). |
@@ -267,7 +265,7 @@ This data is inserted **only** when `ALLOW_DEMO=true`, `NODE_ENV` is not `produc
 - **Demo orders (3)** for Murugan Super Speciality Pharmacy — Delivered, Dispatched and Pending — to demonstrate order history and tracking straight away.
 - **Low-stock threshold** — 30 packs; Pantocid 40 Tablet is seeded out of stock, Otrivin Nasal Drops and Zedex Syrup are low.
 
-The demo database stores its files on disk whenever `DEMO_DB_PATH` is set (the shipped `server/.env` points it at `server/.demo-data`), so **restarts keep every client, order and stock change you created** — the seed only runs once, while the database is empty. Remove `DEMO_DB_PATH` to go back to a throw-away database that is wiped on every stop. Once `MONGODB_URI` is set, no demo records are created.
+Because the fallback database is in-memory, **restarting the backend resets all data to this seed**. Once `MONGODB_URI` is set, data persists and no demo records are created.
 
 ---
 
