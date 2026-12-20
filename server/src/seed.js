@@ -295,6 +295,51 @@ export async function seedDatabase() {
  * Creates the first administrator from ADMIN_EMAIL / ADMIN_PASSWORD.
  * Used with a real MongoDB database — no demo users, medicines, areas or orders are inserted.
  */
+/**
+ * Creates the first staff (wholesale desk) account from STAFF_EMAIL / STAFF_PASSWORD.
+ * Staff accounts are otherwise only inserted by the in-memory demo seed, so a real
+ * MongoDB database has no way to sign in as staff without this bootstrap.
+ */
+export async function bootstrapStaff() {
+  const existingStaff = await User.countDocuments({ role: 'staff' });
+  if (existingStaff > 0) {
+    console.log('[bootstrap] Staff account already exists — skipping');
+    return false;
+  }
+
+  const email = String(process.env.STAFF_EMAIL || '').trim().toLowerCase();
+  const password = String(process.env.STAFF_PASSWORD || '');
+  if (!email || !password) {
+    console.log(
+      '[bootstrap] No staff account yet. Set STAFF_EMAIL and STAFF_PASSWORD in server/.env (or run `npm run create-staff`) to create one.'
+    );
+    return false;
+  }
+  if (!isValidEmail(email)) {
+    throw new Error('STAFF_EMAIL must be a valid email address.');
+  }
+  if (password.length < 8) {
+    throw new Error('STAFF_PASSWORD must be at least 8 characters.');
+  }
+
+  const clash = await User.findOne({ email });
+  if (clash) {
+    throw new Error(`STAFF_EMAIL ${email} is already used by a ${clash.role} account.`);
+  }
+
+  const staff = new User({
+    role: 'staff',
+    name: String(process.env.STAFF_NAME || '').trim() || 'Dispatch Desk',
+    email,
+    phone: String(process.env.STAFF_PHONE || '').trim(),
+    status: 'approved',
+  });
+  await staff.setPassword(password);
+  await staff.save();
+  console.log(`[bootstrap] Created staff account ${email}`);
+  return true;
+}
+
 export async function bootstrapAdmin() {
   const existingAdmins = await User.countDocuments({ role: 'admin' });
   if (existingAdmins > 0) {

@@ -67,8 +67,9 @@ Cross-cutting UI: responsive layout, keyboard-accessible modal dialogs (focus tr
 │       ├── middleware/rateLimit.js  # MongoDB-backed limiter (shared by all API processes)
 │       ├── models/                  # User, Medicine, ServiceArea, Order, RateLimit
 │       ├── routes/                  # auth, medicines, service-areas, orders, admin
-│       ├── seed.js                  # Demo seed (in-memory demo only) + admin bootstrap
+│       ├── seed.js                  # Demo seed (in-memory demo only) + admin/staff bootstrap
 │       ├── createAdmin.js           # `npm run create-admin` for a real MongoDB
+│       ├── createStaff.js           # `npm run create-staff` for a real MongoDB
 │       └── utils.js
 │   └── test/                        # `npm test` — orders.test.js (totals, stock, races) + auth.test.js (login, limits)
 └── client/                          # React + Vite SPA
@@ -107,8 +108,9 @@ npm start                 # or: npm run dev  (node --watch)
 **With `MONGODB_URI` set (real database):**
 - The API connects to your MongoDB database and inserts **no demo data** — no sample users, orders, medicines or service areas.
 - On first start, if the database has no admin account, one administrator is created from `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` and optional `ADMIN_PHONE` in `server/.env`. If those are missing, the server still starts and logs how to create the admin.
+- On first start, if the database has no staff account, one staff (wholesale desk) account is created from `STAFF_EMAIL`, `STAFF_PASSWORD`, `STAFF_NAME` and optional `STAFF_PHONE`. If those are missing, the server still starts and logs how to create it. **Without this a real database has no staff login** — the demo staff account exists only in the in-memory demo seed.
 - Sign in as that administrator, then build the real data from the Control hub: **Service areas & PIN codes**, **Medicine inventory**, and approvals as real businesses register.
-- You can also run `npm run create-admin` to create the initial admin from the same environment variables.
+- You can also run `npm run create-admin` to create the initial admin, and `npm run create-staff` to create the initial staff account, from the same environment variables.
 - Run `npm test` to execute the automated checks for GST totals, stock deduction/restore, simultaneous status updates, password rules and login/registration rate limits.
 
 **Without `MONGODB_URI` (opt-in local demo only):**
@@ -126,6 +128,10 @@ Environment variables (`server/.env`):
 | `ADMIN_EMAIL` | *(empty)* | Email for the initial admin account (required to auto-create it). |
 | `ADMIN_PASSWORD` | *(empty)* | Password for the initial admin account (minimum 8 characters). |
 | `ADMIN_PHONE` | *(empty)* | Optional phone number for the initial admin account. |
+| `STAFF_NAME` | `Dispatch Desk` | Name of the initial staff account created when no staff exists. |
+| `STAFF_EMAIL` | *(empty)* | Email for the initial staff account (required to auto-create it). |
+| `STAFF_PASSWORD` | *(empty)* | Password for the initial staff account (minimum 8 characters). |
+| `STAFF_PHONE` | *(empty)* | Optional phone number for the initial staff account. |
 | `SEED_DEMO` | `true` (in-memory demo only) | Set to `false` to skip demo data in the in-memory demo. Ignored when `MONGODB_URI` is set. |
 | `JWT_SECRET` | random per process (in-memory demo only) | Secret used to sign JWTs (HS256, 7-day expiry). **Required when `MONGODB_URI` is set** — the server refuses to start if it is empty or the old placeholder value. In-memory demo mode generates a random secret each boot. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
 | `CLIENT_ORIGIN` | *(empty)* | Optional comma-separated list of frontend origins allowed by CORS. Leave empty when the frontend and API share one origin (or use the Vite proxy). |
@@ -152,7 +158,7 @@ These accounts exist **only** when the temporary in-memory development database 
 | Business client | Murugan Super Speciality Pharmacy (K. Murugan) | `client@muruganpharmacy.in` | `Client@123` | Approved; has 3 seeded orders (Delivered, Dispatched, Pending). |
 | Business client (pending) | Erode Care Pharmacy (S. Priya) | `newclient@erodecare.in` | `Client@123` | Starts as **pending** so the approval flow can be demonstrated. |
 
-These accounts appear only in the in-memory demo mode (`ALLOW_DEMO=true`); a real MongoDB database starts clean with only the administrator created from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+These accounts appear only in the in-memory demo mode (`ALLOW_DEMO=true`); a real MongoDB database starts clean with only the administrator created from `ADMIN_EMAIL` / `ADMIN_PASSWORD` and the staff account created from `STAFF_EMAIL` / `STAFF_PASSWORD` (set them before first start, or run `npm run create-staff` later).
 
 ---
 

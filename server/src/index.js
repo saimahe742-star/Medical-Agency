@@ -4,7 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { connectDB } from './config/db.js';
-import { bootstrapAdmin, seedDatabase } from './seed.js';
+import { bootstrapAdmin, bootstrapStaff, seedDatabase } from './seed.js';
 import authRoutes from './routes/auth.routes.js';
 import medicineRoutes from './routes/medicine.routes.js';
 import serviceAreaRoutes from './routes/serviceArea.routes.js';
@@ -93,6 +93,7 @@ async function start() {
     await seedDatabase();
   } else {
     await bootstrapAdmin();
+    await bootstrapStaff();
   }
   app.listen(PORT, () => {
     console.log(`[api] Sakthimurugan Wholesale API listening on http://localhost:${PORT}`);
