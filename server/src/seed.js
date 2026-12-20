@@ -9,7 +9,7 @@ import { GST_RATE, isValidEmail, round2 } from './utils.js';
 /* Seed data                                                           */
 /* ------------------------------------------------------------------ */
 
-const AREAS = [
+export const AREAS = [
   {
     name: 'Erode',
     code: 'ERO',
@@ -41,7 +41,7 @@ const AREAS = [
 ];
 
 // [brandName, salt, manufacturer, category, dosageForm, packSize, wholesaleRate, mrp, stock, batchNumber, description]
-const MEDICINES = [
+export const MEDICINES = [
   ['Dolo 650 Tablet', 'Paracetamol (650mg)', 'Micro Labs Ltd', 'Analgesics, NSAIDs & Pain Relief', 'Tablet', '15 Tablets Strip', 28.5, 31, 1200, 'DLO-2651', 'Used for fever and mild to moderate pain.'],
   ['Montair-LC Tablet', 'Montelukast (10mg) + Levocetirizine (5mg)', 'Cipla Ltd', 'Respiratory & Anti-Allergics', 'Tablet', '10x10 Tablets Strip Box', 148, 188, 370, 'MNT-4410', 'Used in allergic rhinitis and allergy-linked respiratory symptoms.'],
   ['Zerodol-SP Tablet', 'Aceclofenac (100mg) + Paracetamol (325mg) + Serratiopeptidase (15mg)', 'Ipca Laboratories', 'Analgesics, NSAIDs & Pain Relief', 'Tablet', '10x10 Tablets Strip Box', 86.4, 110, 540, 'ZRD-3302', 'Used for pain, inflammation and swelling.'],
@@ -179,6 +179,52 @@ async function createSeedOrder({ reference, invoiceNumber, client, medicinesByNa
 /* Seed                                                                */
 /* ------------------------------------------------------------------ */
 
+const toMedicineDocs = (specs) =>
+  specs.map(([brandName, salt, manufacturer, category, dosageForm, packSize, wholesaleRate, mrp, stock, batchNumber, description]) => ({
+    brandName,
+    salt,
+    manufacturer,
+    category,
+    dosageForm,
+    packSize,
+    wholesaleRate,
+    mrp,
+    stock,
+    batchNumber,
+    description,
+  }));
+
+const toAreaDocs = (areas) =>
+  areas.map((area) => ({
+    ...area,
+    active: true,
+    pincodes: area.pincodes.map((code) => ({ code, active: true })),
+  }));
+
+/**
+ * Inserts catalogue data — the medicine list and service areas — into any
+ * database, skipping records that already exist (matched case-insensitively
+ * by brand / area name). Unlike seedDatabase it never creates users or orders,
+ * so it is safe to run against a live database that already holds real data.
+ * Used by `npm run seed-data`.
+ */
+export async function seedCatalogData() {
+  const existingBrands = new Set(
+    (await Medicine.find({}).select('brandName -_id').lean()).map((doc) => String(doc.brandName).toLowerCase())
+  );
+  const missingMedicines = MEDICINES.filter(([brandName]) => !existingBrands.has(String(brandName).toLowerCase()));
+
+  const existingAreaNames = new Set(
+    (await ServiceArea.find({}).select('name -_id').lean()).map((doc) => String(doc.name).toLowerCase())
+  );
+  const missingAreas = AREAS.filter((area) => !existingAreaNames.has(area.name.toLowerCase()));
+
+  if (missingMedicines.length > 0) await Medicine.insertMany(toMedicineDocs(missingMedicines));
+  if (missingAreas.length > 0) await ServiceArea.insertMany(toAreaDocs(missingAreas));
+
+  return { medicines: missingMedicines.length, areas: missingAreas.length };
+}
+
 export async function seedDatabase() {
   const existing = await User.countDocuments({});
   if (existing > 0) {
@@ -187,30 +233,10 @@ export async function seedDatabase() {
   }
 
   // Service areas + pincodes
-  await ServiceArea.insertMany(
-    AREAS.map((area) => ({
-      ...area,
-      active: true,
-      pincodes: area.pincodes.map((code) => ({ code, active: true })),
-    }))
-  );
+  await ServiceArea.insertMany(toAreaDocs(AREAS));
 
   // Medicines
-  const medicineDocs = await Medicine.insertMany(
-    MEDICINES.map(([brandName, salt, manufacturer, category, dosageForm, packSize, wholesaleRate, mrp, stock, batchNumber, description]) => ({
-      brandName,
-      salt,
-      manufacturer,
-      category,
-      dosageForm,
-      packSize,
-      wholesaleRate,
-      mrp,
-      stock,
-      batchNumber,
-      description,
-    }))
-  );
+  const medicineDocs = await Medicine.insertMany(toMedicineDocs(MEDICINES));
   const medicinesByName = new Map(medicineDocs.map((m) => [m.brandName, m]));
 
   // Users

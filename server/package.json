@@ -9,7 +9,8 @@
     "start": "node src/index.js",
     "test": "node --test",
     "create-admin": "node src/createAdmin.js",
-    "create-staff": "node src/createStaff.js"
+    "create-staff": "node src/createStaff.js",
+    "seed-data": "node src/seedData.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

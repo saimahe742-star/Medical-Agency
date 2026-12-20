@@ -70,8 +70,9 @@ Cross-cutting UI: responsive layout, keyboard-accessible modal dialogs (focus tr
 │       ├── seed.js                  # Demo seed (in-memory demo only) + admin/staff bootstrap
 │       ├── createAdmin.js           # `npm run create-admin` for a real MongoDB
 │       ├── createStaff.js           # `npm run create-staff` for a real MongoDB
+│       ├── seedData.js              # `npm run seed-data` — catalogue only, safe on live data
 │       └── utils.js
-│   └── test/                        # `npm test` — orders.test.js (totals, stock, races) + auth.test.js (login, limits)
+│   └── test/                        # `npm test` — orders.test.js (totals, stock, races) + auth.test.js (login, limits) + seed.test.js (catalogue seed)
 └── client/                          # React + Vite SPA
     ├── index.html
     ├── tailwind.config.js
@@ -111,11 +112,13 @@ npm start                 # or: npm run dev  (node --watch)
 - On first start, if the database has no staff account, one staff (wholesale desk) account is created from `STAFF_EMAIL`, `STAFF_PASSWORD`, `STAFF_NAME` and optional `STAFF_PHONE`. If those are missing, the server still starts and logs how to create it. **Without this a real database has no staff login** — the demo staff account exists only in the in-memory demo seed.
 - Sign in as that administrator, then build the real data from the Control hub: **Service areas & PIN codes**, **Medicine inventory**, and approvals as real businesses register.
 - You can also run `npm run create-admin` to create the initial admin, and `npm run create-staff` to create the initial staff account, from the same environment variables.
+- To populate the empty catalogue (medicines + service areas — **no users, no orders**), run `npm run seed-data`. It only inserts records that do not already exist, so it is safe to run against a live database and will not duplicate anything you created by hand.
 - Run `npm test` to execute the automated checks for GST totals, stock deduction/restore, simultaneous status updates, password rules and login/registration rate limits.
 
 **Without `MONGODB_URI` (opt-in local demo only):**
-- Set `ALLOW_DEMO=true` in `server/.env` to start a throw-away in-memory MongoDB seeded with demo data on every start (resets on restart). It is ignored when `NODE_ENV=production`.
-- Set `SEED_DEMO=false` together with `ADMIN_EMAIL` / `ADMIN_PASSWORD` to start the in-memory database empty with just one admin.
+- Set `ALLOW_DEMO=true` in `server/.env` to start a local demo MongoDB seeded with demo data on first start. It is ignored when `NODE_ENV=production`.
+- Add `DEMO_DB_PATH=.demo-data` to keep that database on disk (`server/.demo-data/`, git-ignored) so registered clients, orders and stock changes **survive backend restarts**. Leave it out to fall back to a throw-away database that is wiped on every stop (this is what `npm test` expects).
+- Set `SEED_DEMO=false` together with `ADMIN_EMAIL` / `ADMIN_PASSWORD` to start the demo database empty with just one admin.
 
 Environment variables (`server/.env`):
 
@@ -123,7 +126,8 @@ Environment variables (`server/.env`):
 | --- | --- | --- |
 | `PORT` | `5000` | API port. |
 | `MONGODB_URI` | *(empty)* | MongoDB connection string, e.g. `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/sakthimurugan_wholesale`. **Set ⇒ real database, no demo data.** **Empty ⇒ server refuses to start** unless `ALLOW_DEMO=true`. |
-| `ALLOW_DEMO` | *(empty)* | Set to `true` to allow the temporary in-memory demo database when `MONGODB_URI` is empty. Ignored when `NODE_ENV=production`. |
+| `ALLOW_DEMO` | *(empty)* | Set to `true` to allow the local demo database when `MONGODB_URI` is empty. Ignored when `NODE_ENV=production`. |
+| `DEMO_DB_PATH` | *(empty)* | Folder the demo database is stored in (e.g. `.demo-data`), relative to `server/`. **Set ⇒ data persists across restarts. Empty ⇒ temporary database wiped on every stop.** |
 | `ADMIN_NAME` | `Administrator` | Name of the initial admin account created when no admin exists. |
 | `ADMIN_EMAIL` | *(empty)* | Email for the initial admin account (required to auto-create it). |
 | `ADMIN_PASSWORD` | *(empty)* | Password for the initial admin account (minimum 8 characters). |
@@ -263,7 +267,7 @@ This data is inserted **only** when `ALLOW_DEMO=true`, `NODE_ENV` is not `produc
 - **Demo orders (3)** for Murugan Super Speciality Pharmacy — Delivered, Dispatched and Pending — to demonstrate order history and tracking straight away.
 - **Low-stock threshold** — 30 packs; Pantocid 40 Tablet is seeded out of stock, Otrivin Nasal Drops and Zedex Syrup are low.
 
-Because the fallback database is in-memory, **restarting the backend resets all data to this seed**. Once `MONGODB_URI` is set, data persists and no demo records are created.
+The demo database stores its files on disk whenever `DEMO_DB_PATH` is set (the shipped `server/.env` points it at `server/.demo-data`), so **restarts keep every client, order and stock change you created** — the seed only runs once, while the database is empty. Remove `DEMO_DB_PATH` to go back to a throw-away database that is wiped on every stop. Once `MONGODB_URI` is set, no demo records are created.
 
 ---
 
@@ -294,5 +298,5 @@ Because the fallback database is in-memory, **restarting the backend resets all 
 
 - Payments are not integrated (wholesale orders are confirmed by the agency’s desk, as described in the brief).
 - The GST invoice is a computer-generated tax invoice generated by this application for the project; it is not filed with the GST portal.
-- With the in-memory demo database (`ALLOW_DEMO=true`), data (new accounts, orders, stock changes) does not survive a backend restart; configure `MONGODB_URI` to persist it.
+- The demo database (`ALLOW_DEMO=true`) persists only while `DEMO_DB_PATH` points at a folder such as `server/.demo-data`: with it, new accounts, orders and stock changes survive backend restarts; without it they are wiped on every stop. Configure `MONGODB_URI` for a real, shared database.
 - The Vite dev server proxies `/api`; the production build in `client/dist` expects the API to be reachable at `/api` on the same origin.
