@@ -226,9 +226,22 @@ export async function seedCatalogData() {
 }
 
 export async function seedDatabase() {
-  const existing = await User.countDocuments({});
-  if (existing > 0) {
+  // A seed that stopped halfway (crash, duplicate key) must not run again, so the
+  // guard looks at every seeded collection — not just the accounts.
+  const [users, orders, medicines, areas] = await Promise.all([
+    User.countDocuments({}),
+    Order.countDocuments({}),
+    Medicine.countDocuments({}),
+    ServiceArea.countDocuments({}),
+  ]);
+  if (users || orders || medicines || areas) {
     console.log('[seed] Database already contains data — skipping seed');
+    if (!users) {
+      console.warn(
+        '[seed] WARNING: the database holds catalogue data but no accounts, so there is nothing to sign in with. ' +
+          'For the local demo, stop the API and delete the demo data folder to seed it again.'
+      );
+    }
     return false;
   }
 

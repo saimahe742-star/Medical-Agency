@@ -91,10 +91,11 @@ async function start() {
   await connectDB();
   if (useDemoSeed) {
     await seedDatabase();
-  } else {
-    await bootstrapAdmin();
-    await bootstrapStaff();
   }
+  // Always run the bootstraps: they are no-ops once an account exists, and they
+  // are the only way to recover an admin on a database where seeding was skipped.
+  await bootstrapAdmin();
+  await bootstrapStaff();
   app.listen(PORT, () => {
     console.log(`[api] Sakthimurugan Wholesale API listening on http://localhost:${PORT}`);
   });
