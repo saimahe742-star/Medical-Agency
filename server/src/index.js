@@ -24,7 +24,11 @@ const allowedOrigins = String(process.env.CLIENT_ORIGIN || '')
   .map((origin) => origin.trim())
   .filter(Boolean);
 app.use(cors(allowedOrigins.length > 0 ? { origin: allowedOrigins } : {}));
-if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
+if (process.env.TRUST_PROXY) {
+  // "1" must be a hop count (number), not an IP/subnet string.
+  const raw = process.env.TRUST_PROXY.trim();
+  app.set('trust proxy', /^\d+$/.test(raw) ? Number(raw) : raw === 'true' ? true : raw);
+}
 app.use(express.json({ limit: '100kb' }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 
