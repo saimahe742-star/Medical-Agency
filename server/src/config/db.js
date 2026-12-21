@@ -14,5 +14,19 @@ export async function connectDB() {
   if (!uri) {
     const { MongoMemoryServer } = await import('mongodb-memory-server');
     memoryServer = await MongoMemoryServer.create();
+    uri = memoryServer.getUri('sakthimurugan_wholesale');
     console.log('[db] MONGODB_URI is not set — using an in-memory MongoDB (development mode)');
   }
+
+  await mongoose.connect(uri);
+  console.log(`[db] Connected to database "${mongoose.connection.name}"`);
+  return uri;
+}
+
+export async function disconnectDB() {
+  await mongoose.disconnect();
+  if (memoryServer) {
+    await memoryServer.stop();
+    memoryServer = null;
+  }
+}
